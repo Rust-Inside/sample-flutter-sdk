@@ -1,4 +1,4 @@
-# Dart / Flutter SDK · v0.3.0
+# Dart / Flutter SDK
 
 [English](README.md)
 
@@ -17,22 +17,24 @@ dependencies:
       path: flutter
 ```
 
-## 프로필 조회와 신고
+## 앱과 서버의 신고 규칙
+
+Dart CLI 예제는 macOS·Linux에서 dart:ffi로 해당 OS용 Rust 라이브러리를 불러옵니다. 앱과 서버는 같은 Rust 함수로 본인 글 신고를 막습니다.
 
 ```dart
-final auth = ApiKeyAuth('header', 'Authorization')..apiKey = 'Bearer $token';
-final api = DefaultApi(ApiClient(basePath: origin, authentication: auth));
-final profile = await api.getMe();
-final receipt = await api.report(ReportRequest(targetId: 'post-42', reason: ReportReason.SPAM));
+if (canReport(viewerId, authorId)) {
+  final receipt = await api.report(ReportRequest(targetId: id, reason: ReportReason.SPAM));
+}
 ```
 
-`package:sample_rust_core_flutter/api.dart`를 import하세요. 신고가 SQLite에 저장되면 서버가 접수증을 돌려줍니다. 모바일에서는 네트워크 권한을 설정하고 HTTPS를 쓰세요. 디버그 빌드에서 로컬 HTTP를 허용하면 Android 에뮬레이터에서 `http://10.0.2.2:8080`으로 접속할 수 있습니다.
+모바일 앱에서는 기기용 라이브러리를 번들에 포함하세요. Android 에뮬레이터의 호스트 주소는 `10.0.2.2`입니다. 네트워크 권한과 HTTPS 또는 디버그 전용 로컬 HTTP 설정이 필요합니다.
 
 ## 실행 예제
 
-[Rust 서버](https://github.com/Rust-Inside/sample-rust-core/blob/main/README.ko.md)를 실행하세요. 예제는 main 브랜치에서 서버와 같은 `SAMPLE_API_TOKEN`을 사용합니다. `SAMPLE_API_ORIGIN` 기본값은 `http://127.0.0.1:8080`입니다.
+이 저장소 옆에 [sample-rust-core](https://github.com/Rust-Inside/sample-rust-core/blob/main/README.ko.md)의 main을 받아 실행하세요. rustup이 필요합니다. 예제 셸에도 서버와 같은 `SAMPLE_API_TOKEN`을 설정합니다. `SAMPLE_API_ORIGIN` 기본값은 `http://127.0.0.1:8080`입니다.
 
 ```sh
+bash ../sample-rust-core/scripts/build-policy.sh native example/vendor
 cd example
 dart pub get
 dart run bin/report.dart

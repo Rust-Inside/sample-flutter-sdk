@@ -1,4 +1,4 @@
-# Dart / Flutter SDK · v0.3.0
+# Dart / Flutter SDK
 
 [한국어](README.ko.md)
 
@@ -17,22 +17,24 @@ dependencies:
       path: flutter
 ```
 
-## Read a profile and report a post
+## Shared report rule
+
+The Dart CLI example loads the host Rust library through dart:ffi on macOS or Linux. Both the app and the server use that function to reject self-reports.
 
 ```dart
-final auth = ApiKeyAuth('header', 'Authorization')..apiKey = 'Bearer $token';
-final api = DefaultApi(ApiClient(basePath: origin, authentication: auth));
-final profile = await api.getMe();
-final receipt = await api.report(ReportRequest(targetId: 'post-42', reason: ReportReason.SPAM));
+if (canReport(viewerId, authorId)) {
+  final receipt = await api.report(ReportRequest(targetId: id, reason: ReportReason.SPAM));
+}
 ```
 
-Import `package:sample_rust_core_flutter/api.dart`. The receipt confirms the server saved the report in SQLite. On mobile, enable network access and use HTTPS or allow local HTTP in debug builds. Android emulators reach the host at `http://10.0.2.2:8080`.
+Bundle a device build of the library for mobile apps. Android emulators reach the host at `10.0.2.2`. Enable network access and use HTTPS or debug-only local HTTP.
 
 ## Run the example
 
-Start the [Rust server](https://github.com/Rust-Inside/sample-rust-core). Set the same `SAMPLE_API_TOKEN` in your shell and run the example from main. `SAMPLE_API_ORIGIN` defaults to `http://127.0.0.1:8080`.
+Clone [sample-rust-core](https://github.com/Rust-Inside/sample-rust-core) next to this repository and run its main branch. Install rustup. Set the same `SAMPLE_API_TOKEN` in the example shell. `SAMPLE_API_ORIGIN` defaults to `http://127.0.0.1:8080`.
 
 ```sh
+bash ../sample-rust-core/scripts/build-policy.sh native example/vendor
 cd example
 dart pub get
 dart run bin/report.dart

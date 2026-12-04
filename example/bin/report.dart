@@ -1,14 +1,51 @@
+import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
+
 import 'package:sample_rust_core_flutter/api.dart';
 
 Future<void> main() async {
   final token = Platform.environment['SAMPLE_API_TOKEN'];
   if (token == null || token.isEmpty) throw StateError('Set SAMPLE_API_TOKEN');
-  final origin = Platform.environment['SAMPLE_API_ORIGIN'] ?? 'http://127.0.0.1:8080';
+  final origin =
+      Platform.environment['SAMPLE_API_ORIGIN'] ?? 'http://127.0.0.1:8080';
   final auth = ApiKeyAuth('header', 'Authorization')..apiKey = 'Bearer $token';
   final api = DefaultApi(ApiClient(basePath: origin, authentication: auth));
   final profile = await api.getMe();
-  final receipt = await api.report(ReportRequest(targetId: 'post-42', reason: ReportReason.SPAM));
-  if (profile == null || receipt == null) throw StateError('Missing RPC response');
-  print('${profile.displayName} · ${receipt.reportId}');
+  if (profile == null) throw StateError('Missing profile');
+  final extension = Platform.isMacOS ? 'dylib' : 'so';
+  final policy = DynamicLibrary.open(
+    File('vendor/libreport_policy.$extension').absolute.path,
+  );
+  final canReport = policy
+      .lookupFunction<Bool Function(Int32, Int32), bool Function(int, int)>(
+        'report_can_report',
+      );
+  final client = HttpClient();
+  try {
+    final request = await client.getUrl(
+      Uri.parse(origin).resolve('/v1/report-feed'),
+    );
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    final response = await request.close();
+    if (response.statusCode != 200)
+      throw HttpException('Feed returned HTTP ${response.statusCode}');
+    final feed = jsonDecode(
+      await utf8.decoder.bind(response).join(),
+    ) as Map<String, dynamic>;
+    for (final post in feed['posts'] as List) {
+      final id = post['id'] as String;
+      if (!canReport(feed['viewer_id'] as int, post['author_id'] as int)) {
+        print('Skipped $id');
+        continue;
+      }
+      final receipt = await api.report(
+        ReportRequest(targetId: id, reason: ReportReason.SPAM),
+      );
+      if (receipt == null) throw StateError('Missing receipt');
+      print('${profile.displayName} · ${receipt.reportId}');
+    }
+  } finally {
+    client.close(force: true);
+  }
 }
