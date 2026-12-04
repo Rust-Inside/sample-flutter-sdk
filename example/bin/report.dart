@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:sample_rust_core_flutter/api.dart';
@@ -13,14 +12,6 @@ Future<void> main() async {
   final api = DefaultApi(ApiClient(basePath: origin, authentication: auth));
   final profile = await api.getMe();
   if (profile == null) throw StateError('Missing profile');
-  final extension = Platform.isMacOS ? 'dylib' : 'so';
-  final policy = DynamicLibrary.open(
-    File('vendor/libreport_policy.$extension').absolute.path,
-  );
-  final canReport = policy
-      .lookupFunction<Bool Function(Int32, Int32), bool Function(int, int)>(
-        'report_can_report',
-      );
   final client = HttpClient();
   try {
     final request = await client.getUrl(
@@ -35,7 +26,7 @@ Future<void> main() async {
     ) as Map<String, dynamic>;
     for (final post in feed['posts'] as List) {
       final id = post['id'] as String;
-      if (!canReport(feed['viewer_id'] as int, post['author_id'] as int)) {
+      if (!api.canReport(feed['viewer_id'] as int, post['author_id'] as int)) {
         print('Skipped $id');
         continue;
       }
