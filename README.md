@@ -1,46 +1,41 @@
-# Sample Rust Core · Flutter SDK
+# Dart / Flutter SDK · v0.3.0
 
 [한국어](README.ko.md)
 
-The Flutter SDK lets an iOS or Android app fetch the signed-in user's profile with `account.getMe()`. Rust Inside builds the Rust library for both platforms and bundles the native binaries in the `sample_rust_core_flutter` Dart package. [Rust implementation](https://github.com/Rust-Inside/sample-rust-core/blob/v0.2.0/src/api.rs)
+Use this HTTP client to read the signed-in profile and submit a post report. The Rust server saves the report in SQLite and returns a receipt.
 
-## Add the package to pubspec.yaml
+## Installation
 
-Add the Git dependency to your app's `pubspec.yaml`. The package is in the `flutter` directory at tag `v0.2.0`. [Release v0.2.0](https://github.com/Rust-Inside/sample-flutter-sdk/releases/tag/v0.2.0)
+Add the Dart package to the app’s pubspec, then run `flutter pub get`. The HTTP client runs without native plugin registration.
 
 ```yaml
 dependencies:
   sample_rust_core_flutter:
     git:
       url: https://github.com/Rust-Inside/sample-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.3.0
       path: flutter
 ```
 
-Run `flutter pub get` from the app root. The package supports Flutter 3.38 or later and Dart 3.10 or later within the 3.x series. The minimum deployment targets are iOS 18 and Android API 23.
-
-On Android, declare `<uses-permission android:name="android.permission.INTERNET" />` in `android/app/src/main/AndroidManifest.xml` so the app can fetch the profile. [Flutter networking guide](https://docs.flutter.dev/data-and-backend/networking)
-
-## Read the profile name
-
-Pass the API server's origin as `baseUrl` and the full `Authorization` header value as `authorization`. Include the `Bearer` prefix if your server uses it. The Rust library sends that header with `GET /v1/me`.
+## Read a profile and report a post
 
 ```dart
-import 'package:sample_rust_core_flutter/sample_rust_core_flutter.dart';
-
-Future<String> profileName(String apiOrigin, String authorization) async {
-  final account = AccountClient(baseUrl: apiOrigin, authorization: authorization);
-  try {
-    final Me me = await account.getMe();
-    return me.displayName;
-  } finally {
-    account.close();
-  }
-}
+final auth = ApiKeyAuth('header', 'Authorization')..apiKey = 'Bearer $token';
+final api = DefaultApi(ApiClient(basePath: origin, authentication: auth));
+final profile = await api.getMe();
+final receipt = await api.report(ReportRequest(targetId: 'post-42', reason: ReportReason.SPAM));
 ```
 
-`getMe()` returns a `Me` with `id`, `handle`, and `displayName`. If the request fails, awaiting `getMe()` throws a `StateError`. To share a client across screens, create it at sign-in and call `close()` at sign-out.
+Import `package:sample_rust_core_flutter/api.dart`. From an Android emulator, use `http://10.0.2.2:8080` for a server on the host. On mobile, grant the app network access and use HTTPS or configure debug-only local HTTP access.
 
-## License
+## Run the example
 
-[MIT](LICENSE)
+Start the [Rust server](https://github.com/Rust-Inside/sample-rust-core), set the same `SAMPLE_API_TOKEN` in the example shell, and run from the default branch of this repository. `SAMPLE_API_ORIGIN` defaults to `http://127.0.0.1:8080`.
+
+```sh
+cd example
+dart pub get
+dart run bin/report.dart
+```
+
+[Example source](https://github.com/Rust-Inside/sample-flutter-sdk/blob/main/example/bin/report.dart) · [v0.3.0 release](https://github.com/Rust-Inside/sample-flutter-sdk/releases/tag/v0.3.0) · [MIT](LICENSE)

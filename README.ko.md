@@ -1,46 +1,41 @@
-# Sample Rust Core · Flutter SDK
+# Dart / Flutter SDK · v0.3.0
 
 [English](README.md)
 
-iOS와 Android용 Flutter 앱에서 SDK의 `account.getMe()`를 호출하면 로그인한 사용자의 프로필을 받습니다. Rust Inside는 공통 Rust 라이브러리를 두 플랫폼용으로 빌드해 네이티브 바이너리를 `sample_rust_core_flutter` Dart 패키지에 담아 배포합니다. [Rust 구현](https://github.com/Rust-Inside/sample-rust-core/blob/v0.2.0/src/api.rs)
+Rust 서버에서 내 프로필을 조회하고 게시물을 신고하는 HTTP 클라이언트입니다. 서버가 SQLite에 신고를 저장하면 접수증을 받습니다.
 
-## pubspec.yaml에 패키지 추가
+## 설치
 
-앱의 `pubspec.yaml`에 Git 의존성을 추가하세요. 패키지는 `v0.2.0` 태그의 `flutter` 디렉터리에 있습니다. [v0.2.0 릴리스](https://github.com/Rust-Inside/sample-flutter-sdk/releases/tag/v0.2.0)
+앱의 pubspec에 다음 Dart 패키지를 추가하고 `flutter pub get`을 실행하세요. 이 HTTP 클라이언트는 네이티브 플러그인 등록 없이 동작합니다.
 
 ```yaml
 dependencies:
   sample_rust_core_flutter:
     git:
       url: https://github.com/Rust-Inside/sample-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.3.0
       path: flutter
 ```
 
-앱 루트에서 `flutter pub get`을 실행하세요. Flutter 3.38 이상, Dart 3.10 이상 4.0 미만을 지원합니다. 최소 배포 버전은 iOS 18, Android API 23입니다.
-
-Android에서 프로필을 조회하려면 `android/app/src/main/AndroidManifest.xml`에 `<uses-permission android:name="android.permission.INTERNET" />`를 선언하세요. [Flutter 네트워크 설정](https://docs.flutter.dev/data-and-backend/networking)
-
-## 프로필 이름 읽기
-
-`baseUrl`에는 API 서버 주소를, `authorization`에는 `Authorization` 헤더 값을 넣으세요. 서버가 Bearer 인증을 쓰면 `Bearer` 접두사까지 전달합니다. Rust 라이브러리는 `GET /v1/me` 요청에 이 헤더를 붙입니다.
+## 프로필 조회와 신고
 
 ```dart
-import 'package:sample_rust_core_flutter/sample_rust_core_flutter.dart';
-
-Future<String> profileName(String apiOrigin, String authorization) async {
-  final account = AccountClient(baseUrl: apiOrigin, authorization: authorization);
-  try {
-    final Me me = await account.getMe();
-    return me.displayName;
-  } finally {
-    account.close();
-  }
-}
+final auth = ApiKeyAuth('header', 'Authorization')..apiKey = 'Bearer $token';
+final api = DefaultApi(ApiClient(basePath: origin, authentication: auth));
+final profile = await api.getMe();
+final receipt = await api.report(ReportRequest(targetId: 'post-42', reason: ReportReason.SPAM));
 ```
 
-`getMe()`가 반환하는 `Me`에는 `id`, `handle`, `displayName`이 있습니다. 요청이 실패하면 `await account.getMe()`에서 `StateError`가 발생합니다. 여러 화면에서 클라이언트를 함께 쓴다면 로그인할 때 만들고 로그아웃할 때 `close()`를 호출하세요.
+`package:sample_rust_core_flutter/api.dart`를 가져오세요. Android 에뮬레이터에서는 호스트 서버 주소로 `http://10.0.2.2:8080`을 사용합니다. 모바일 앱에 네트워크 권한을 주고 HTTPS나 디버그 전용 로컬 HTTP 설정을 사용하세요.
 
-## 라이선스
+## 실행 예제
 
-[MIT](LICENSE)
+먼저 [Rust 서버](https://github.com/Rust-Inside/sample-rust-core/blob/main/README.ko.md)를 실행하세요. 서버에 설정한 `SAMPLE_API_TOKEN`을 예제 셸에도 설정하고 이 저장소의 기본 브랜치에서 아래 명령을 실행합니다. 주소는 `SAMPLE_API_ORIGIN`으로 바꿀 수 있고 기본값은 `http://127.0.0.1:8080`입니다.
+
+```sh
+cd example
+dart pub get
+dart run bin/report.dart
+```
+
+[실행 코드](https://github.com/Rust-Inside/sample-flutter-sdk/blob/main/example/bin/report.dart) · [v0.3.0 릴리스](https://github.com/Rust-Inside/sample-flutter-sdk/releases/tag/v0.3.0) · [MIT](LICENSE)
