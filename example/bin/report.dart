@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:sample_rust_core_flutter/api.dart';
-import 'report_media_client.dart';
 
 Future<void> main() async {
   final token = Platform.environment['SAMPLE_API_TOKEN'];
@@ -38,9 +37,8 @@ Future<void> main() async {
       print('${profile.displayName} · ${receipt.reportId}');
       final path = Platform.environment['SAMPLE_ATTACHMENT'];
       if (path != null && path.isNotEmpty) {
-        final media = ReportMediaClient(Uri.parse(origin), token, client);
-        final id = await media.upload(receipt.reportId, File(path));
-        print('Attachment $id');
+        final attachment = await api.uploadAttachment(receipt.reportId, File(path));
+        print('Attachment ${attachment.attachmentId}');
       }
     }
   } finally {

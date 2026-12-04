@@ -13,7 +13,7 @@ dependencies:
   sample_rust_core_flutter:
     git:
       url: https://github.com/Rust-Inside/sample-flutter-sdk.git
-      ref: v0.4.0
+      ref: v0.5.0
       path: flutter
 ```
 
@@ -27,6 +27,14 @@ if (api.canReport(viewerId, authorId)) {
 }
 ```
 
+## 사진·동영상 첨부
+
+파일 선택기에 표시할 확장자와 크기 제한은 `api.uploadPolicy()`로 조회합니다. 신고 접수번호와 선택한 파일(`dart:io File`)을 넘기면 SDK가 최신 정책을 확인하고 파일을 전송합니다. 반환값의 `attachmentId`가 첨부 번호입니다.
+
+```dart
+final attachment = await api.uploadAttachment(receipt!.reportId, file);
+```
+
 ## 예제 실행
 
 실행 중인 서버와 같은 `SAMPLE_API_TOKEN`을 설정하세요. 기본 주소는 `http://127.0.0.1:8080`이며 `SAMPLE_API_ORIGIN`으로 바꿀 수 있습니다.
@@ -37,6 +45,6 @@ dart pub get
 dart run bin/report.dart
 ```
 
-첨부 예제는 서버 main의 업로드 API를 사용합니다. `SAMPLE_ATTACHMENT`에 파일의 절대 경로를 설정하면 CLI가 신고 후 서버 정책을 읽어 허용되는 파일을 첨부합니다.
+CLI에서 파일을 첨부하려면 실행 전에 `SAMPLE_ATTACHMENT`에 파일의 절대 경로를 설정하세요.
 
-[예제 코드](https://github.com/Rust-Inside/sample-flutter-sdk/blob/main/example/bin/report.dart) · [GitHub Release](https://github.com/Rust-Inside/sample-flutter-sdk/releases/tag/v0.4.0) · [서버 실행](https://github.com/Rust-Inside/sample-server-sdk)
+[예제 코드](https://github.com/Rust-Inside/sample-flutter-sdk/blob/main/example/bin/report.dart) · [GitHub Release](https://github.com/Rust-Inside/sample-flutter-sdk/releases/tag/v0.5.0) · [서버 실행](https://github.com/Rust-Inside/sample-server-sdk)
